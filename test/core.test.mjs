@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import {
-  resolveCity, cityForZip, cleanZip, nameTokens, lit, matchScore, bostonDate, chicagoViolations, nycStanding, austinStanding,
+  resolveCity, cityForZip, cleanZip, nameTokens, austinAddress, lit, matchScore, bostonDate, chicagoViolations, nycStanding, austinStanding,
   searchRestaurants, inspectionHistory, recentFailures, cityCoverage, InputError, UpstreamError, UTM,
 } from '../dist/core.js';
 
@@ -61,6 +61,9 @@ test('places, ZIPs, tokens and literals', () => {
   const v = chicagoViolations('57. ALL FOOD EMPLOYEES HAVE FOOD HANDLER TRAINING - Comments: Violation Codes: 2-102.13 | 58. ALLERGEN TRAINING AS REQUIRED');
   assert.equal(v.length, 2); assert.equal(v[0].code, '57'); assert.match(v[0].comments, /2-102\.13/); assert.equal(v[1].comments, null);
   assert.match(UTM, /utm_medium=restaurant-health-inspection-scores-mcp/);
+  assert.deepEqual(austinAddress('9041  RESEARCH NB BLVD Unit 100 AUSTIN, TX 78758'), { street: '9041 RESEARCH NB BLVD Unit 100', locality: 'Austin' });
+  assert.deepEqual(austinAddress('100 Main St West Lake Hills, TX 78746'), { street: '100 Main St', locality: 'West Lake Hills' });
+  assert.deepEqual(austinAddress('no comma here'), { street: 'no comma here', locality: null });
 });
 
 test('user input cannot break out of the SoQL or SQL string literals', async () => {
@@ -116,6 +119,7 @@ test('history: NYC, Chicago, Austin and Boston', async () => {
   const n = await inspectionHistory(f, { city: 'NYC', id: '40732665' }, NOW);
   assert.equal(n.inspections_total, 8);
   assert.deepEqual(n.last_3_years, { inspections: 7, failed_or_closed: 0, closures: 0 });
+  assert.match(n.summary, /2026-07-13 Administrative Miscellaneous \/ Initial Inspection, no score/);
   assert.equal(n.inspections[1].date, '2026-07-13'); assert.equal(n.inspections[1].score, 20); assert.equal(n.inspections[1].violations.length, 7);
   assert.match(n.inspections[1].standing, /B range/);
   assert.equal(n.establishment.current_grade.grade, 'A');
@@ -143,9 +147,12 @@ test('recent failures and closures by city and ZIP', async () => {
   assert.match(n.results[0].latest_inspection.standing, /C range/); assert.equal(n.results[0].latest_inspection.violations_cited, 7);
   const c = await recentFailures(f, { city: 'Chicago', zip: 60632 }, NOW);
   assert.equal(c.count, 19); assert.equal(c.from, '2026-10-15'); assert.equal(c.results[0].name, "Tony's Michoacana");
+  assert.equal(c.results[1].name, 'Taqueria Mi Pueblo III Inc.'); assert.equal(c.results[2].name, 'La Ciudad De Piedradura, Inc.');
   const a = await recentFailures(f, { city: 'Austin', days: 60 }, NOW);
   assert.equal(a.count, 7); assert.equal(a.from, '2026-08-25'); assert.equal(a.to, '2026-10-23');
   assert.equal(a.results[0].latest_inspection.score, 67); assert.match(a.results[0].latest_inspection.standing, /red/);
+  assert.deepEqual(a.results.slice(0, 3).map((p) => [p.address, p.borough, p.zip]),
+    [['10901 N Lamar Blvd Ste A1', null, '78753'], ['11023 Pecan Park Blvd', 'Cedar Park', '78613'], ['21814 W SH 71', 'Spicewood', '78669']]);
   const b = await recentFailures(f, { zip: '02108' }, NOW);
   assert.equal(b.count, 26); assert.equal(b.closures, 0); assert.equal(b.from, '2026-10-15');
   assert.equal(b.results[0].name, 'Kala Thai Cookery'); assert.equal(b.results[0].latest_inspection.date, '2026-11-12');

@@ -79,7 +79,7 @@ Full list in [DATA_SOURCES.md](DATA_SOURCES.md).
 
 - New York City: DOHMH New York City Restaurant Inspection Results, NYC Open Data (data.cityofnewyork.us, dataset 43nn-pn8j).
 - Chicago: Chicago Department of Public Health Food Inspections, Chicago Data Portal (data.cityofchicago.org, dataset 4ijn-s7e5).
-- Austin: Austin Public Health Food Establishment Inspection Scores, City of Austin Open Data (data.austintexas.gov, dataset ecmv-9xxi).
+- Austin: Austin Public Health Food Establishment Inspection Scores, City of Austin Open Data (data.austintexas.gov, dataset ecmv-9xxi). It also covers the rest of Travis County that Austin Public Health inspects (Pflugerville, Lakeway, Bee Cave, Manor and others).
 - Boston: Inspectional Services Food Establishment Inspections, Analyze Boston (data.boston.gov, CKAN resource 4582bec6-2b4f-4f9e-bc55-cbaa73117f4c).
 
 ## Limitations
@@ -89,6 +89,7 @@ Full list in [DATA_SOURCES.md](DATA_SOURCES.md).
 - Austin's open data has scores only (no violation list), covers the last 3 years and is published a few weeks behind. NYC grades are posted only after certain inspections, so the latest score can differ from the posted grade.
 - Boston's result codes (HE_Fail, HE_FailExt, HE_VolClos, HE_TSOP, HE_Filed ...) are not documented by the city; the tools show the code next to a plain reading of it.
 - An inspection describes one day. A failure is often followed within days by a passing re-inspection.
+- The first read of a name in New York City takes 5 to 25 seconds, because the city portal scans about 295,000 rows; repeat calls are cached at the edge for an hour.
 
 ## More
 

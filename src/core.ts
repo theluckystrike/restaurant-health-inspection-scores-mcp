@@ -57,7 +57,7 @@ export const CITIES: Record<CityKey, {
     key: 'austin', name: 'Austin', state: 'TX', agency: 'Austin Public Health, Environmental Health Services',
     dataset: 'Food Establishment Inspection Scores (last 3 years)', page: 'https://data.austintexas.gov/d/ecmv-9xxi',
     scale: 'Score out of 100, higher is better: 90 and up green, 70-89 yellow, under 70 red (failing).',
-    detail: 'Score and inspection type only; the open dataset has no violation list. It is published with a lag of a few weeks.',
+    detail: 'Score and inspection type only; the open dataset has no violation list. It is published with a lag of a few weeks. It also covers the rest of Travis County that Austin Public Health inspects (Pflugerville, Lakeway, Bee Cave, Manor, West Lake Hills and others).',
     zip_prefixes: ['786', '787'],
   },
   boston: {
@@ -190,7 +190,7 @@ const toNum = (v: unknown) => (v === null || v === undefined || v === '' || Numb
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const today = (now: Date) => now.toISOString().slice(0, 10);
 const title = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/(^|[\s\-/(&])([a-z])/g, (_m, a, b) => a + b.toUpperCase())
-  .replace(/'S\b/g, "'s");
+  .replace(/'S\b/g, "'s").replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, (m: string) => m.toUpperCase()).replace(/\s+,/g, ',');
 const clip = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}...` : t; };
 const plural = (n: number, w: string, p = `${w}s`) => `${n} ${n === 1 ? w : p}`;
 
@@ -304,10 +304,24 @@ function austinInspection(r: any): Inspection {
   const score = toNum(r.score);
   return { date: ymd(r.inspection_date)!, type: r.process_description ?? null, result: score === null ? 'Inspected' : `${score} of 100`, score, standing: austinStanding(score), failed_or_closed: score !== null && score < 70 };
 }
+// Austin Public Health also inspects the rest of Travis County; the address ends with "<place>, TX <zip>".
+const AUSTIN_PLACES = ['West Lake Hills', 'Dripping Springs', 'Sunset Valley', 'Mustang Ridge', 'Point Venture', 'Liberty Hill', 'Lago Vista', 'Round Rock',
+  'Cedar Park', 'Del Valle', 'Bee Cave', 'The Hills', 'Pflugerville', 'Rollingwood', 'Webberville', 'Briarcliff', 'Jonestown', 'Georgetown', 'Spicewood',
+  'Creedmoor', 'Manchaca', 'Driftwood', 'Wimberley', 'Lakeway', 'Leander', 'Volente', 'Garfield', 'Coupland', 'Austin', 'Manor', 'Elgin', 'Hutto', 'Buda', 'Kyle'];
+/** "11023 Pecan Park Blvd Cedar Park, TX 78613-1527" -> street "11023 Pecan Park Blvd", locality "Cedar Park". */
+export function austinAddress(a: unknown): { street: string; locality: string | null } {
+  const s = String(a ?? '').replace(/\s+/g, ' ').trim();
+  const m = /^(.*?),\s*TX\b/i.exec(s);
+  if (!m) return { street: s, locality: null };
+  const head = m[1].trim();
+  for (const p of AUSTIN_PLACES) if (head.toUpperCase().endsWith(` ${p.toUpperCase()}`)) return { street: head.slice(0, head.length - p.length).trim(), locality: p };
+  return { street: head, locality: null };
+}
 function austinPlace(r: any): Place {
-  const addr = String(r.address ?? '').replace(/\s+Austin,\s*TX\s+[\d-]+$/i, '').trim();
+  const { street, locality } = austinAddress(r.address);
   return {
-    city: 'austin', city_name: 'Austin', id: String(r.facility_id ?? ''), name: String(r.restaurant_name ?? '').trim(), address: addr,
+    city: 'austin', city_name: 'Austin', id: String(r.facility_id ?? ''), name: String(r.restaurant_name ?? '').trim(), address: street,
+    borough: locality && locality !== 'Austin' ? locality : null,
     zip: r.zip_code ? String(r.zip_code).slice(0, 5) : null, latest_inspection: austinInspection(r), last_activity: ymd(r.inspection_date),
   };
 }
@@ -543,7 +557,7 @@ export async function inspectionHistory(fetchText: FetchText, a: { city?: string
     else if (all.length) lines.push(`${plural(all.length, 'earlier violation')} marked corrected at the latest inspection.`);
   } else if (w.city === 'austin') lines.push('Austin publishes scores only, without the violation list.');
   lines.push(`Last 3 years: ${plural(recent.length, 'inspection')}, ${failed.length} ${w.city === 'nyc' ? 'closures or C-range scores' : w.city === 'austin' ? 'under 70' : 'failed or closed'}${closures.length && w.city !== 'chicago' ? ` (${plural(closures.length, 'closure')})` : ''}.`);
-  lines.push(`Recent inspections: ${inspections.slice(0, Math.min(n, 6)).map((x) => `${x.date} ${x.standing}`).join(' | ')}`);
+  lines.push(`Recent inspections: ${inspections.slice(0, Math.min(n, 6)).map((x) => `${x.date} ${x.standing === 'no score' && x.type ? `${x.type}, no score` : x.standing}`).join(' | ')}`);
   if (alternatives.length) lines.push(`Other matches: ${alternatives.map((p) => `${p.name}, ${p.address} (id ${p.id})`).join('; ')}.`);
   return {
     summary: lines.join('\n'), establishment: place, inspections: shown, inspections_total: inspections.length,
@@ -636,7 +650,7 @@ export async function cityCoverage(fetchText: FetchText, _a: Record<string, neve
   });
   const lines = [
     'Restaurant health inspections are covered for 4 cities, read live from each city\'s open data portal:',
-    ...cities.map((c) => `${c.name}, ${c.state} (${c.agency}): newest published inspection ${c.newest_published_inspection ?? 'unknown'}${c.days_behind !== null ? ` (${c.days_behind} days ago)` : ''}. ${c.scale}`),
+    ...cities.map((c) => `${c.name}, ${c.state} (${c.agency}): newest published inspection ${c.newest_published_inspection ?? 'unknown'}${c.days_behind !== null ? ` (${c.days_behind} days ago)` : ''}. ${c.scale} ${c.detail}`),
     'Not covered: other cities and counties publish their own results; checked and left out because their open data stopped updating: Montgomery County MD (2024), Dallas (2024), San Francisco (2019).',
   ];
   return { summary: lines.join('\n'), cities, as_of: today(now), source: CITY_KEYS.map((k) => SOURCE[k]).join('; '), more: more() };
