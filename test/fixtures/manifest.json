@@ -1,0 +1,162 @@
+[
+ {
+  "file": "nyc_max.json",
+  "host": "data.cityofnewyork.us",
+  "match": [
+   "max(inspection_date) as d"
+  ]
+ },
+ {
+  "file": "chicago_max.json",
+  "host": "data.cityofchicago.org",
+  "match": [
+   "max(inspection_date) as d"
+  ]
+ },
+ {
+  "file": "austin_max.json",
+  "host": "data.austintexas.gov",
+  "match": [
+   "max(inspection_date) as d"
+  ]
+ },
+ {
+  "file": "boston_max.json",
+  "host": "data.boston.gov",
+  "match": [
+   "max(resultdttm) AS d"
+  ]
+ },
+ {
+  "file": "nyc_groups_katz.json",
+  "host": "data.cityofnewyork.us",
+  "match": [
+   "last_date",
+   "%DELICATESSEN%",
+   "%KATZ%"
+  ]
+ },
+ {
+  "file": "nyc_rows_katz.json",
+  "host": "data.cityofnewyork.us",
+  "match": [
+   "camis in(",
+   "40732665"
+  ]
+ },
+ {
+  "file": "chicago_search_katz.json",
+  "host": "data.cityofchicago.org",
+  "match": [
+   "%KATZ%",
+   "results"
+  ]
+ },
+ {
+  "file": "austin_search_katz.json",
+  "host": "data.austintexas.gov",
+  "match": [
+   "%KATZ%",
+   "restaurant_name"
+  ]
+ },
+ {
+  "file": "boston_groups_katz.json",
+  "host": "data.boston.gov",
+  "match": [
+   "%KATZ%",
+   "AS last"
+  ]
+ },
+ {
+  "file": "chicago_search_aucheval.json",
+  "host": "data.cityofchicago.org",
+  "match": [
+   "%CHEVAL%",
+   "results"
+  ]
+ },
+ {
+  "file": "austin_search_franklin.json",
+  "host": "data.austintexas.gov",
+  "match": [
+   "%FRANKLIN%",
+   "restaurant_name"
+  ]
+ },
+ {
+  "file": "boston_groups_neptune.json",
+  "host": "data.boston.gov",
+  "match": [
+   "%NEPTUNE%",
+   "AS last"
+  ]
+ },
+ {
+  "file": "boston_agg_neptune.json",
+  "host": "data.boston.gov",
+  "match": [
+   "licenseno IN (",
+   "'23410'"
+  ]
+ },
+ {
+  "file": "nyc_hist_40732665.json",
+  "host": "data.cityofnewyork.us",
+  "match": [
+   "camis='40732665'"
+  ]
+ },
+ {
+  "file": "chicago_hist_2120653.json",
+  "host": "data.cityofchicago.org",
+  "match": [
+   "license_=2120653"
+  ]
+ },
+ {
+  "file": "austin_hist_10523909.json",
+  "host": "data.austintexas.gov",
+  "match": [
+   "facility_id=10523909"
+  ]
+ },
+ {
+  "file": "boston_hist_23410.json",
+  "host": "data.boston.gov",
+  "match": [
+   "licenseno = '23410'"
+  ]
+ },
+ {
+  "file": "nyc_fail_10002.json",
+  "host": "data.cityofnewyork.us",
+  "match": [
+   "score >= 28",
+   "zipcode='10002'"
+  ]
+ },
+ {
+  "file": "chicago_fail_60632.json",
+  "host": "data.cityofchicago.org",
+  "match": [
+   "results='Fail'",
+   "zip=60632"
+  ]
+ },
+ {
+  "file": "austin_fail_60d.json",
+  "host": "data.austintexas.gov",
+  "match": [
+   "score < 70"
+  ]
+ },
+ {
+  "file": "boston_fail_02108.json",
+  "host": "data.boston.gov",
+  "match": [
+   "result IN (",
+   "zip = '02108'"
+  ]
+ }
+]
